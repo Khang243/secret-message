@@ -108,8 +108,6 @@ def js_json(value) -> str:
 PAGE = """<!doctype html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&display=swap" rel="stylesheet">
 @@FONTLINK@@
 <style>:root{--msg-font:@@FONT@@;--msg-weight:@@WEIGHT@@}
 @@CSS@@</style></head>
@@ -121,11 +119,6 @@ PAGE = """<!doctype html>
   <div class="bar"><i id="bar"></i></div>
   <p class="count" id="count">0 of 24</p>
 </div>
-<section class="done" id="done" aria-live="polite">
-  <h1>Done.</h1>
-  <p>Go ahead, press it.</p>
-  <button class="reveal" id="reveal">Reveal Your Surprise</button>
-</section>
 <section class="msg" id="msg" aria-live="polite"><div class="lines" id="lines"></div></section>
 <div class="glow" id="glow" aria-hidden="true"></div>
 <canvas id="fx" aria-hidden="true"></canvas>
