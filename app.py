@@ -16,8 +16,8 @@ BASE_DIR = Path(__file__).resolve().parent
 ASSETS = BASE_DIR / "assets"
 MESSAGE_FILE = BASE_DIR / "message.txt"
 FALLBACK = (
-    "Your surprise got lost on the way here.\n"
-    "Check that message.txt sits next to app.py and isn't empty."
+    "Couldn't load the message.\n"
+    "Make sure message.txt is in the repo next to app.py and isn't empty."
 )
 
 st.set_page_config(
@@ -89,6 +89,8 @@ def js_json(value) -> str:
 PAGE = """<!doctype html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&display=swap" rel="stylesheet">
 <style>@@CSS@@</style></head>
 <body>
 <main class="stage" id="stage">
@@ -97,11 +99,11 @@ PAGE = """<!doctype html>
 <div class="hud" id="hud">
   <div class="bar"><i id="bar"></i></div>
   <p class="hint" id="hint">Click the dot</p>
-  <p class="count" id="count">0 / 24</p>
+  <p class="count" id="count">0 of 24</p>
 </div>
 <section class="done" id="done" aria-live="polite">
-  <h1>You did it!</h1>
-  <p>The dot took over the whole screen.</p>
+  <h1>Done.</h1>
+  <p>Go ahead, press it.</p>
   <button class="reveal" id="reveal">Reveal Your Surprise</button>
 </section>
 <section class="msg" id="msg" aria-live="polite"><div class="lines" id="lines"></div></section>
