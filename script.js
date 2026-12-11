@@ -7,7 +7,7 @@
   const COLORS = ["#ff4d6d", "#ffd23f", "#3ddc97", "#4cc9f0", "#b388ff", "#ff9f1c", "#ffffff"];
   const $ = (id) => document.getElementById(id);
   const stage = $("stage"), wrap = $("wrap"), dot = $("dot"), hud = $("hud"), bar = $("bar"),
-    hint = $("hint"), count = $("count"), done = $("done"), reveal = $("reveal"),
+    count = $("count"), done = $("done"), reveal = $("reveal"),
     msg = $("msg"), lines = $("lines"), fx = $("fx"), ctx = fx.getContext("2d");
 
   let curHue = STAGES[0].h, clicks = 0, pos = { x: 0, y: 0 }, locked = false, raining = false, raf = 0, W = 0, H = 0, finalScale = 1, particles = [];
@@ -106,7 +106,6 @@
     apply();
     bar.style.width = p * 100 + "%";
     count.textContent = `${clicks} of ${TOTAL}`;
-    hint.textContent = clicks ? st.t : "Click the dot";
     root.style.setProperty("--h", st.h); curHue = st.h;
     return st;
   }
@@ -123,7 +122,7 @@
   dot.addEventListener("animationend", () => dot.classList.remove("pop"));
 
   function finish() {
-    locked = true; hint.textContent = "";
+    locked = true;
     setTimeout(() => { // wait for the dot to finish covering the screen
       stage.classList.add("celebrate"); hud.classList.add("off"); done.classList.add("show");
       raining = true;
