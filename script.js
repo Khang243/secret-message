@@ -2,13 +2,12 @@
   const TOTAL = 24, BASE = 90, START = 0.45;
   const STAGES = [
     { h: 215, t: "Got it" }, { h: 262, t: "Keep going" }, { h: 310, t: "It moves, so chase it" },
-    { h: 350, t: "It’s getting big" }, { h: 28, t: "Almost there" }, { h: 48, t: "Last few" },
+    { h: 350, t: "It’s getting big" }, { h: 28, t: "Almost there" }, { h: 335, t: "Last few" },
   ];
-  const COLORS = ["#ff4d6d", "#ffd23f", "#3ddc97", "#4cc9f0", "#b388ff", "#ff9f1c", "#ffffff"];
+  const COLORS = ["#ff4d6d", "#ffd23f", "#3ddc97", "#4cc9f0", "#b388ff", "#ff9f1c", "#d6336c"];
   const $ = (id) => document.getElementById(id);
   const stage = $("stage"), wrap = $("wrap"), dot = $("dot"), hud = $("hud"), bar = $("bar"),
-    count = $("count"), done = $("done"), reveal = $("reveal"),
-    msg = $("msg"), lines = $("lines"), fx = $("fx"), ctx = fx.getContext("2d");
+    count = $("count"), msg = $("msg"), lines = $("lines"), fx = $("fx"), ctx = fx.getContext("2d");
 
   let curHue = STAGES[0].h, clicks = 0, pos = { x: 0, y: 0 }, locked = false, raining = false, raf = 0, W = 0, H = 0, finalScale = 1, particles = [];
   const root = document.documentElement;
@@ -123,12 +122,13 @@
 
   function finish() {
     locked = true;
-    setTimeout(() => { // wait for the dot to finish covering the screen
-      stage.classList.add("celebrate"); hud.classList.add("off"); done.classList.add("show");
+    setTimeout(() => { // wait for the dot to finish covering the screen, then go straight to the message
+      hud.classList.add("off");
+      openMessage();
       raining = true;
-      [0.2, 0.5, 0.8].forEach((f, i) => setTimeout(() => confetti(W * f, H * 0.85, 90), i * 220));
+      [0.2, 0.5, 0.8].forEach((f, i) => setTimeout(() => confetti(W * f, H * 0.9, 90), i * 220));
       kick();
-      setTimeout(() => done.classList.add("ready"), 1400);
+      setTimeout(() => { raining = false; }, 3500);
     }, 750);
   }
 
@@ -151,18 +151,16 @@
     lines.style.fontSize = size + "px";
     for (let i = 0; i < 60 && size > 22 && !room(); i++) { size *= 0.93; lines.style.fontSize = size + "px"; }
   }
-  reveal.addEventListener("click", (e) => {
-    const r = reveal.getBoundingClientRect();
-    msg.style.setProperty("--x", r.left + r.width / 2 + "px"); msg.style.setProperty("--y", r.top + r.height / 2 + "px");
-    raining = false; confetti(r.left + r.width / 2, r.top, 140, 1.25);
+  function openMessage() {
+    msg.style.setProperty("--x", W / 2 + "px"); msg.style.setProperty("--y", H / 2 + "px");
     build(); msg.classList.add("open"); fit();
+    $("glow").classList.add("pink"); // the cursor glow switches to a pink one on the light background
     if (document.fonts && document.fonts.load) {
       const cs = getComputedStyle(lines);
       document.fonts.load(`${cs.fontWeight} 48px ${cs.fontFamily}`).then(fit, () => {});
     }
     setTimeout(() => lines.classList.add("play"), 650);
-    reveal.disabled = true;
-  });
+  }
 
   /* ---------- glow that follows the cursor ---------- */
   const glow = $("glow");
@@ -189,15 +187,6 @@
     const r = (BASE * scaleAt(clicks / TOTAL)) / 2;
     edgePop(pos.x, pos.y, r, r, 3, `hsl(${curHue} 100% 82%)`);
   }, 650);
-  const popReveal = (n) => {
-    const b = reveal.getBoundingClientRect();
-    edgePop(b.left + b.width / 2, b.top + b.height / 2, b.width / 2, b.height / 2, n, COLORS[(Math.random() * COLORS.length) | 0]);
-  };
-  setInterval(() => { // the reveal button
-    if (document.hidden || reveal.disabled || !done.classList.contains("ready")) return;
-    popReveal(5);
-  }, 650);
-  reveal.addEventListener("pointerenter", () => { if (!reveal.disabled) popReveal(16); });
 
   window.addEventListener("resize", resize);
   resize(); update();
