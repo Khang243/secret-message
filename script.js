@@ -153,6 +153,25 @@
     reveal.disabled = true;
   });
 
+  /* ---------- glow that follows the cursor ---------- */
+  const glow = $("glow");
+  let gx = 0, gy = 0, tx = 0, ty = 0, graf = 0, seen = false;
+  function glowTick() {
+    gx += (tx - gx) * 0.22; gy += (ty - gy) * 0.22;
+    glow.style.transform = `translate(${gx - 170}px, ${gy - 170}px)`;
+    graf = Math.hypot(tx - gx, ty - gy) > 0.5 ? requestAnimationFrame(glowTick) : 0;
+  }
+  function glowTo(e) {
+    tx = e.clientX; ty = e.clientY;
+    if (!seen) { gx = tx; gy = ty; seen = true; }
+    glow.classList.add("on");
+    if (!graf) graf = requestAnimationFrame(glowTick);
+  }
+  window.addEventListener("pointermove", glowTo, { passive: true });
+  window.addEventListener("pointerdown", glowTo, { passive: true });
+  window.addEventListener("pointerup", (e) => { if (e.pointerType !== "mouse") setTimeout(() => glow.classList.remove("on"), 500); });
+  document.addEventListener("mouseleave", () => glow.classList.remove("on"));
+
   window.addEventListener("resize", resize);
   resize(); update();
 })();
