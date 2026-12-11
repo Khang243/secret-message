@@ -1,8 +1,8 @@
 (() => {
   const TOTAL = 24, BASE = 90, START = 0.45;
   const STAGES = [
-    { h: 215, t: "A tiny spark" }, { h: 262, t: "It’s waking up" }, { h: 310, t: "Something is happening" },
-    { h: 350, t: "Getting warmer" }, { h: 28, t: "Almost there" }, { h: 48, t: "Hold on tight" },
+    { h: 215, t: "Got it" }, { h: 262, t: "Keep going" }, { h: 310, t: "It moves, so chase it" },
+    { h: 350, t: "It’s getting big" }, { h: 28, t: "Almost there" }, { h: 48, t: "Last few" },
   ];
   const COLORS = ["#ff4d6d", "#ffd23f", "#3ddc97", "#4cc9f0", "#b388ff", "#ff9f1c", "#ffffff"];
   const $ = (id) => document.getElementById(id);
@@ -10,9 +10,26 @@
     hint = $("hint"), count = $("count"), done = $("done"), reveal = $("reveal"),
     msg = $("msg"), lines = $("lines"), fx = $("fx"), ctx = fx.getContext("2d");
 
-  let clicks = 0, locked = false, raining = false, raf = 0, W = 0, H = 0, finalScale = 1, particles = [];
+  let clicks = 0, pos = { x: 0, y: 0 }, locked = false, raining = false, raf = 0, W = 0, H = 0, finalScale = 1, particles = [];
   const root = document.documentElement;
   const scaleAt = (p) => START * Math.pow(finalScale / START, p);
+  const apply = () => {
+    wrap.style.transform = `translate(${pos.x - W / 2}px, ${pos.y - H / 2}px) scale(${scaleAt(clicks / TOTAL)})`;
+  };
+  // Pick a random spot where the dot (at its next size) stays fully on screen and
+  // is a decent distance from where it was, so it never just jiggles in place.
+  function pickPos() {
+    const m = (BASE * scaleAt(clicks / TOTAL)) / 2 + 18;
+    const span = (size) => (size - 2 * m > 0 ? [m, size - m] : [size / 2, size / 2]);
+    const [x0, x1] = span(W), [y0, y1] = span(H);
+    const far = Math.min(W, H) * 0.25;
+    let next;
+    for (let i = 0; i < 12; i++) {
+      next = { x: rand(x0, x1), y: rand(y0, y1) };
+      if (Math.hypot(next.x - pos.x, next.y - pos.y) >= far) break;
+    }
+    pos = next;
+  }
   const rand = (a, b) => a + Math.random() * (b - a);
 
   function resize() {
@@ -20,7 +37,9 @@
     W = window.innerWidth; H = window.innerHeight;
     fx.width = W * dpr; fx.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     finalScale = (Math.hypot(W, H) * 1.1) / BASE; // a circle must span the diagonal to cover the screen
-    wrap.style.transform = `scale(${scaleAt(clicks / TOTAL)})`;
+    if (!clicks || locked) pos = { x: W / 2, y: H / 2 };
+    else { pos.x = Math.min(Math.max(pos.x, 0), W); pos.y = Math.min(Math.max(pos.y, 0), H); }
+    apply();
     if (msg.classList.contains("open")) fit();
   }
 
@@ -73,9 +92,11 @@
   }
   function update() {
     const p = clicks / TOTAL, st = STAGES[Math.min(Math.floor(p * STAGES.length), STAGES.length - 1)];
-    wrap.style.transform = `scale(${scaleAt(p)})`;
+    if (clicks >= TOTAL) pos = { x: W / 2, y: H / 2 }; // the last click lands dead center so it covers everything
+    else if (clicks) pickPos();
+    apply();
     bar.style.width = p * 100 + "%";
-    count.textContent = `${clicks} / ${TOTAL}`;
+    count.textContent = `${clicks} of ${TOTAL}`;
     hint.textContent = clicks ? st.t : "Click the dot";
     root.style.setProperty("--h", st.h);
     return st;
@@ -100,7 +121,7 @@
       [0.2, 0.5, 0.8].forEach((f, i) => setTimeout(() => confetti(W * f, H * 0.85, 90), i * 220));
       kick();
       setTimeout(() => done.classList.add("ready"), 1400);
-    }, 850);
+    }, 750);
   }
 
   /* ---------- message reveal ---------- */
@@ -117,7 +138,7 @@
     });
   }
   function fit() { // largest font size that keeps the whole message on screen
-    let size = Math.min(W * 0.11, 150);
+    let size = Math.min(W * 0.15, 200); // handwriting runs small, so start bigger
     const room = () => lines.scrollHeight <= H * 0.84 && lines.scrollWidth <= lines.clientWidth + 1;
     lines.style.fontSize = size + "px";
     for (let i = 0; i < 60 && size > 22 && !room(); i++) { size *= 0.93; lines.style.fontSize = size + "px"; }
@@ -127,6 +148,7 @@
     msg.style.setProperty("--x", r.left + r.width / 2 + "px"); msg.style.setProperty("--y", r.top + r.height / 2 + "px");
     raining = false; confetti(r.left + r.width / 2, r.top, 140, 1.25);
     build(); msg.classList.add("open"); fit();
+    if (document.fonts && document.fonts.load) document.fonts.load('700 48px Caveat').then(fit, () => {});
     setTimeout(() => lines.classList.add("play"), 650);
     reveal.disabled = true;
   });
