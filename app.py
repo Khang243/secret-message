@@ -7,10 +7,19 @@ into the page. The text is only shown after the player clicks "Reveal Your Surpr
 """
 import json
 import re
+from urllib.parse import quote_plus
 from pathlib import Path
 
 import streamlit as st
 import streamlit.components.v1 as components
+
+# ---- Message font: change these two lines to restyle ONLY the message text ----
+# Any family from https://fonts.google.com works (type the name exactly, e.g. "Reenie Beanie",
+# "Gloria Hallelujah", "Playfair Display", "Special Elite"). The weight must exist for that
+# font (400 and 700 are the usual ones), otherwise the browser falls back to a default font.
+MESSAGE_FONT = "Caveat"
+MESSAGE_FONT_WEIGHT = 700
+# -------------------------------------------------------------------------------
 
 BASE_DIR = Path(__file__).resolve().parent
 ASSETS = BASE_DIR / "assets"
@@ -91,7 +100,9 @@ PAGE = """<!doctype html>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&display=swap" rel="stylesheet">
-<style>@@CSS@@</style></head>
+@@FONTLINK@@
+<style>:root{--msg-font:"@@FONT@@";--msg-weight:@@WEIGHT@@}
+@@CSS@@</style></head>
 <body>
 <main class="stage" id="stage">
   <div class="wrap" id="wrap"><button class="dot" id="dot" aria-label="Click the dot to make it grow"></button></div>
@@ -114,12 +125,17 @@ PAGE = """<!doctype html>
 </body></html>"""
 
 # Single pass, so placeholders are never matched inside the inserted CSS/JS/message text.
+_font = re.sub(r"[^A-Za-z0-9 ]", "", MESSAGE_FONT).strip() or "Caveat"
+_weight = int(MESSAGE_FONT_WEIGHT)
 _parts = {
     "CSS": css,
     "JS": js,
     "MESSAGE": js_json(st.session_state.message),
     "OK": "true" if st.session_state.message_ok else "false",
+    "FONT": _font,
+    "WEIGHT": str(_weight),
+    "FONTLINK": f'<link href="https://fonts.googleapis.com/css2?family={quote_plus(_font)}:wght@{_weight}&display=swap" rel="stylesheet">',
 }
-html = re.sub(r"@@(CSS|JS|MESSAGE|OK)@@", lambda m: _parts[m.group(1)], PAGE)
+html = re.sub(r"@@(\w+)@@", lambda m: _parts[m.group(1)], PAGE)
 
 components.html(html, height=700, scrolling=False)
