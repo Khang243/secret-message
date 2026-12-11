@@ -1,86 +1,205 @@
-@property --h { syntax: "<number>"; inherits: true; initial-value: 215; }
-:root { --h: 215; transition: --h 1.1s ease; }
-* { box-sizing: border-box; margin: 0; }
-html, body { height: 100%; overflow: hidden; background: #05060f; color: #fff;
-  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; -webkit-tap-highlight-color: transparent; }
+(() => {
+  const TOTAL = 24, BASE = 90, START = 0.45;
+  const STAGES = [
+    { h: 215, t: "Got it" }, { h: 262, t: "Keep going" }, { h: 310, t: "It moves, so chase it" },
+    { h: 350, t: "It’s getting big" }, { h: 28, t: "Almost there" }, { h: 48, t: "Last few" },
+  ];
+  const COLORS = ["#ff4d6d", "#ffd23f", "#3ddc97", "#4cc9f0", "#b388ff", "#ff9f1c", "#ffffff"];
+  const $ = (id) => document.getElementById(id);
+  const stage = $("stage"), wrap = $("wrap"), dot = $("dot"), hud = $("hud"), bar = $("bar"),
+    hint = $("hint"), count = $("count"), done = $("done"), reveal = $("reveal"),
+    msg = $("msg"), lines = $("lines"), fx = $("fx"), ctx = fx.getContext("2d");
 
-.stage { position: fixed; inset: 0; display: grid; place-items: center; overflow: hidden;
-  background:
-    radial-gradient(60vmax 60vmax at 15% 10%, hsl(var(--h) 70% 14% / .9), transparent 60%),
-    radial-gradient(50vmax 50vmax at 90% 95%, hsl(calc(var(--h) + 70) 70% 12% / .9), transparent 60%),
-    #05060f; }
+  let curHue = STAGES[0].h, clicks = 0, pos = { x: 0, y: 0 }, locked = false, raining = false, raf = 0, W = 0, H = 0, finalScale = 1, particles = [];
+  const root = document.documentElement;
+  const scaleAt = (p) => START * Math.pow(finalScale / START, p);
+  const apply = () => {
+    wrap.style.transform = `translate(${pos.x - W / 2}px, ${pos.y - H / 2}px) scale(${scaleAt(clicks / TOTAL)})`;
+  };
+  // Pick a random spot where the dot (at its next size) stays fully on screen and
+  // is a decent distance from where it was, so it never just jiggles in place.
+  function pickPos() {
+    const m = (BASE * scaleAt(clicks / TOTAL)) / 2 + 18;
+    const span = (size) => (size - 2 * m > 0 ? [m, size - m] : [size / 2, size / 2]);
+    const [x0, x1] = span(W), [y0, y1] = span(H);
+    const far = Math.min(W, H) * 0.25;
+    let next;
+    for (let i = 0; i < 12; i++) {
+      next = { x: rand(x0, x1), y: rand(y0, y1) };
+      if (Math.hypot(next.x - pos.x, next.y - pos.y) >= far) break;
+    }
+    pos = next;
+  }
+  const rand = (a, b) => a + Math.random() * (b - a);
 
-.wrap { width: 90px; height: 90px; will-change: transform;
-  transition: transform .6s cubic-bezier(.25, .9, .3, 1.1); }
-.dot { display: block; width: 100%; height: 100%; border: 0; border-radius: 50%; cursor: pointer; padding: 0;
-  background: radial-gradient(circle at 32% 28%, hsl(var(--h) 95% 85%), hsl(var(--h) 85% 60%) 45%, hsl(calc(var(--h) + 35) 80% 42%));
-  box-shadow: 0 0 36px hsl(var(--h) 95% 60% / .65), 0 0 120px hsl(var(--h) 95% 55% / .35);
-  animation: breathe 3.2s ease-in-out infinite; outline-offset: 6px; }
-.dot:focus-visible { outline: 3px solid #fff; }
-.dot.pop { animation: pop .38s ease-out; }
-.stage.celebrate .dot { animation: hue 9s linear infinite; cursor: default; }
-@keyframes breathe { 50% { transform: scale(1.09); } }
-@keyframes pop { 0% { transform: scale(.9); } 55% { transform: scale(1.12); } 100% { transform: scale(1); } }
-@keyframes hue { to { filter: hue-rotate(360deg); } }
+  function resize() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    W = window.innerWidth; H = window.innerHeight;
+    fx.width = W * dpr; fx.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    finalScale = (Math.hypot(W, H) * 1.1) / BASE; // a circle must span the diagonal to cover the screen
+    if (!clicks || locked) pos = { x: W / 2, y: H / 2 };
+    else { pos.x = Math.min(Math.max(pos.x, 0), W); pos.y = Math.min(Math.max(pos.y, 0), H); }
+    apply();
+    if (msg.classList.contains("open")) fit();
+  }
 
-.hud { position: fixed; inset: 0; pointer-events: none; z-index: 10; text-shadow: 0 1px 12px rgba(0,0,0,.45);
-  transition: opacity .5s; }
-.hud.off { opacity: 0; }
-.bar { position: absolute; left: 0; right: 0; top: 0; height: 6px; background: rgba(255,255,255,.12); }
-.bar i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #fff, hsl(var(--h) 100% 80%));
-  box-shadow: 0 0 14px #fff; transition: width .5s ease; }
-.hint { position: absolute; left: 0; right: 0; top: 9vh; text-align: center; font-size: clamp(1.1rem, 3.4vw, 1.8rem);
-  font-weight: 600; letter-spacing: .01em; }
-.count { position: absolute; left: 0; right: 0; bottom: 7vh; text-align: center; font-size: 1rem; opacity: .85;
-  font-variant-numeric: tabular-nums; }
+  /* ---------- particles ---------- */
+  function burst(x, y, n, hue, color) {
+    for (let i = 0; i < n; i++) {
+      const a = rand(0, Math.PI * 2), s = rand(2, 7);
+      particles.push({ k: "spark", x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, r: rand(2, 5), a: 1,
+        c: color || `hsl(${(hue + rand(-30, 30)) | 0} 100% 78%)` });
+    }
+    kick();
+  }
+  // Sparks that pop out of the edge of a button (an ellipse of radius rx, ry around cx, cy).
+  function edgePop(cx, cy, rx, ry, n, color) {
+    for (let i = 0; i < n; i++) {
+      const a = rand(0, Math.PI * 2), sp = rand(1.8, 5), x = cx + Math.cos(a) * rx, y = cy + Math.sin(a) * ry;
+      if (x < 0 || x > W || y < 0 || y > H) continue;
+      particles.push({ k: "spark", x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 0.8, r: rand(2, 4.5), a: 1, c: color });
+    }
+    kick();
+  }
+  function confetti(x, y, n, spread = 1) {
+    for (let i = 0; i < n; i++) {
+      const a = rand(-Math.PI, 0) , s = rand(6, 17) * spread;
+      particles.push({ k: "conf", x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, w: rand(7, 13), h: rand(4, 8),
+        rot: rand(0, 6.28), vr: rand(-.3, .3), tilt: rand(0, 6.28), c: COLORS[(Math.random() * COLORS.length) | 0], a: 1 });
+    }
+    kick();
+  }
+  function rain() { // confetti falling from above
+    particles.push({ k: "conf", x: rand(0, W), y: -20, vx: rand(-1.5, 1.5), vy: rand(2, 5), w: rand(7, 12), h: rand(4, 8),
+      rot: rand(0, 6.28), vr: rand(-.2, .2), tilt: rand(0, 6.28), c: COLORS[(Math.random() * COLORS.length) | 0], a: 1 });
+  }
+  function loop() {
+    ctx.clearRect(0, 0, W, H);
+    if (raining) for (let i = 0; i < 2; i++) rain();
+    particles = particles.filter((p) => p.a > 0.02 && p.y < H + 40);
+    for (const p of particles) {
+      if (p.k === "spark") {
+        p.x += p.vx; p.y += p.vy; p.vx *= .93; p.vy = p.vy * .93 + .12; p.a -= .03;
+        ctx.globalAlpha = Math.max(p.a, 0); ctx.fillStyle = p.c;
+        ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, 6.283); ctx.fill();
+      } else {
+        p.x += p.vx; p.y += p.vy; p.vx *= .985; p.vy = Math.min(p.vy * .99 + .22, 7); p.rot += p.vr; p.tilt += .12;
+        ctx.globalAlpha = 1; ctx.fillStyle = p.c; ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot);
+        ctx.scale(1, Math.cos(p.tilt)); ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h); ctx.restore();
+      }
+    }
+    ctx.globalAlpha = 1;
+    raf = particles.length || raining ? requestAnimationFrame(loop) : 0;
+    if (!raf) ctx.clearRect(0, 0, W, H);
+  }
+  function kick() { if (!raf) raf = requestAnimationFrame(loop); }
 
-.done { position: fixed; inset: 0; z-index: 20; display: flex; flex-direction: column; align-items: center;
-  justify-content: center; gap: .6rem; text-align: center; padding: 6vmin; opacity: 0; pointer-events: none;
-  transition: opacity .8s; color: #22103a; }
-.done.show { opacity: 1; pointer-events: auto; }
-.done h1, .done p, .reveal { font-family: "Caveat", "Segoe Print", "Bradley Hand", "Comic Sans MS", cursive; }
-.done h1 { font-size: clamp(5rem, 28vw, 13rem); line-height: .9; font-weight: 700; letter-spacing: 0;
-  transform: rotate(-3deg) scale(.7); transition: transform .8s cubic-bezier(.2, 1.3, .3, 1); }
-.done.show h1 { transform: rotate(-3deg) scale(1); }
-.done p { font-size: clamp(1.8rem, 6vw, 2.8rem); font-weight: 600; }
-.reveal { margin-top: 1.4rem; padding: .7rem 2.2rem .8rem; border: 0; cursor: pointer; color: #fff6e6; background: #22103a;
-  font-weight: 700; font-size: clamp(1.8rem, 6vw, 2.6rem); line-height: 1.1;
-  border-radius: 255px 18px 225px 18px / 18px 225px 18px 255px; /* slightly lopsided, hand-drawn pill */
-  opacity: 0; transform: translateY(24px) rotate(-2deg); box-shadow: 0 0 0 0 rgba(34,16,58,.45);
-  transition: opacity .7s, transform .25s; }
-.done.ready .reveal { opacity: 1; transform: rotate(-2deg); animation: ring 1.3s ease-out infinite, beat 1.3s ease-in-out infinite; }
-.reveal:hover { transform: rotate(-2deg) scale(1.06) !important; }
-.reveal:active { transform: rotate(-2deg) scale(.95) !important; }
-.reveal:focus-visible { outline: 3px solid #22103a; outline-offset: 5px; }
-@keyframes beat { 0%, 100% { transform: rotate(-2deg) scale(1); } 50% { transform: rotate(-2deg) scale(1.09); } }
-@keyframes ring { to { box-shadow: 0 0 0 26px rgba(34,16,58,0); } }
+  /* ---------- gameplay ---------- */
+  function ripple(x, y) {
+    const r = document.createElement("div"); r.className = "ripple"; r.style.left = x + "px"; r.style.top = y + "px";
+    document.body.appendChild(r); setTimeout(() => r.remove(), 750);
+  }
+  function update() {
+    const p = clicks / TOTAL, st = STAGES[Math.min(Math.floor(p * STAGES.length), STAGES.length - 1)];
+    if (clicks >= TOTAL) pos = { x: W / 2, y: H / 2 }; // the last click lands dead center so it covers everything
+    else if (clicks) pickPos();
+    apply();
+    bar.style.width = p * 100 + "%";
+    count.textContent = `${clicks} of ${TOTAL}`;
+    hint.textContent = clicks ? st.t : "Click the dot";
+    root.style.setProperty("--h", st.h); curHue = st.h;
+    return st;
+  }
+  dot.addEventListener("click", (e) => {
+    if (locked) return;
+    clicks++;
+    const keyboard = e.detail === 0;
+    const x = keyboard ? W / 2 : e.clientX, y = keyboard ? H / 2 : e.clientY;
+    const st = update();
+    ripple(x, y); burst(x, y, 10 + clicks, st.h);
+    dot.classList.remove("pop"); void dot.offsetWidth; dot.classList.add("pop");
+    if (clicks >= TOTAL) finish();
+  });
+  dot.addEventListener("animationend", () => dot.classList.remove("pop"));
 
-.glow { position: fixed; left: 0; top: 0; width: 340px; height: 340px; z-index: 35; pointer-events: none; opacity: 0;
-  border-radius: 50%; mix-blend-mode: screen; transition: opacity .35s; will-change: transform;
-  background: radial-gradient(circle, rgba(255,255,255,.7) 0, rgba(255,255,255,.28) 30%, rgba(255,255,255,0) 68%); }
-.glow.on { opacity: 1; }
+  function finish() {
+    locked = true; hint.textContent = "";
+    setTimeout(() => { // wait for the dot to finish covering the screen
+      stage.classList.add("celebrate"); hud.classList.add("off"); done.classList.add("show");
+      raining = true;
+      [0.2, 0.5, 0.8].forEach((f, i) => setTimeout(() => confetti(W * f, H * 0.85, 90), i * 220));
+      kick();
+      setTimeout(() => done.classList.add("ready"), 1400);
+    }, 750);
+  }
 
-.msg { position: fixed; inset: 0; z-index: 30; display: flex; overflow: auto; padding: 6vmin; text-align: center;
-  visibility: hidden; clip-path: circle(0 at var(--x, 50%) var(--y, 50%));
-  transition: clip-path 1.1s cubic-bezier(.7, 0, .2, 1);
-  background:
-    radial-gradient(70vmax 70vmax at 15% 15%, hsl(var(--h) 75% 26%), transparent 60%),
-    radial-gradient(70vmax 70vmax at 90% 90%, hsl(calc(var(--h) + 70) 75% 22%), transparent 60%), #070816; }
-.msg.open { visibility: visible; clip-path: circle(150vmax at var(--x, 50%) var(--y, 50%)); }
-.lines { margin: auto; width: 100%; max-width: 1500px; color: #fff6e6; text-wrap: balance;
-  font-family: var(--msg-font), "Segoe Print", "Bradley Hand", "Comic Sans MS", cursive; font-weight: var(--msg-weight, 700);
-  line-height: 1.12; overflow-wrap: anywhere; }
-.line { opacity: 0; white-space: pre-wrap; }
-.line.gap { height: .6em; }
-.lines.play .line { animation: rise 1.2s ease forwards; animation-delay: var(--d); }
-@keyframes rise { from { opacity: 0; } to { opacity: 1; } }
+  /* ---------- message reveal ---------- */
+  function build() {
+    const rows = String(window.__MESSAGE__).replace(/\r\n?/g, "\n").split("\n");
+    const step = Math.min(0.4, 7 / Math.max(rows.length, 1));
+    lines.textContent = "";
+    rows.forEach((row, i) => {
+      const d = document.createElement("div");
+      d.className = "line" + (row.trim() ? "" : " gap");
+      d.textContent = row.trim() ? row : "\u00a0";
+      d.style.setProperty("--d", (i * step).toFixed(2) + "s");
+      lines.appendChild(d);
+    });
+  }
+  function fit() { // largest font size that keeps the whole message on screen
+    let size = Math.min(W * 0.15, 200); // handwriting runs small, so start bigger
+    const room = () => lines.scrollHeight <= H * 0.84 && lines.scrollWidth <= lines.clientWidth + 1;
+    lines.style.fontSize = size + "px";
+    for (let i = 0; i < 60 && size > 22 && !room(); i++) { size *= 0.93; lines.style.fontSize = size + "px"; }
+  }
+  reveal.addEventListener("click", (e) => {
+    const r = reveal.getBoundingClientRect();
+    msg.style.setProperty("--x", r.left + r.width / 2 + "px"); msg.style.setProperty("--y", r.top + r.height / 2 + "px");
+    raining = false; confetti(r.left + r.width / 2, r.top, 140, 1.25);
+    build(); msg.classList.add("open"); fit();
+    if (document.fonts && document.fonts.load) {
+      const cs = getComputedStyle(lines);
+      document.fonts.load(`${cs.fontWeight} 48px ${cs.fontFamily}`).then(fit, () => {});
+    }
+    setTimeout(() => lines.classList.add("play"), 650);
+    reveal.disabled = true;
+  });
 
-#fx { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 40; pointer-events: none; }
-.ripple { position: fixed; z-index: 5; border: 3px solid rgba(255,255,255,.85); border-radius: 50%; pointer-events: none;
-  transform: translate(-50%, -50%); animation: ripple .7s ease-out forwards; }
-@keyframes ripple { from { width: 0; height: 0; opacity: 1; } to { width: 180px; height: 180px; opacity: 0; } }
+  /* ---------- glow that follows the cursor ---------- */
+  const glow = $("glow");
+  let gx = 0, gy = 0, tx = 0, ty = 0, graf = 0, seen = false;
+  function glowTick() {
+    gx += (tx - gx) * 0.22; gy += (ty - gy) * 0.22;
+    glow.style.transform = `translate(${gx - 170}px, ${gy - 170}px)`;
+    graf = Math.hypot(tx - gx, ty - gy) > 0.5 ? requestAnimationFrame(glowTick) : 0;
+  }
+  function glowTo(e) {
+    tx = e.clientX; ty = e.clientY;
+    if (!seen) { gx = tx; gy = ty; seen = true; }
+    glow.classList.add("on");
+    if (!graf) graf = requestAnimationFrame(glowTick);
+  }
+  window.addEventListener("pointermove", glowTo, { passive: true });
+  window.addEventListener("pointerdown", glowTo, { passive: true });
+  window.addEventListener("pointerup", (e) => { if (e.pointerType !== "mouse") setTimeout(() => glow.classList.remove("on"), 500); });
+  document.addEventListener("mouseleave", () => glow.classList.remove("on"));
 
-@media (prefers-reduced-motion: reduce) {
-  .dot, .stage.celebrate .dot, .done.ready .reveal { animation: none !important; }
-  .wrap, .msg { transition-duration: .01s; }
-}
+  /* ---------- buttons keep popping out sparks ---------- */
+  setInterval(() => { // the dot
+    if (document.hidden || locked) return;
+    const r = (BASE * scaleAt(clicks / TOTAL)) / 2;
+    edgePop(pos.x, pos.y, r, r, 3, `hsl(${curHue} 100% 82%)`);
+  }, 650);
+  const popReveal = (n) => {
+    const b = reveal.getBoundingClientRect();
+    edgePop(b.left + b.width / 2, b.top + b.height / 2, b.width / 2, b.height / 2, n, COLORS[(Math.random() * COLORS.length) | 0]);
+  };
+  setInterval(() => { // the reveal button
+    if (document.hidden || reveal.disabled || !done.classList.contains("ready")) return;
+    popReveal(5);
+  }, 650);
+  reveal.addEventListener("pointerenter", () => { if (!reveal.disabled) popReveal(16); });
+
+  window.addEventListener("resize", resize);
+  resize(); update();
+})();
