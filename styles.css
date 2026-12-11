@@ -29,8 +29,6 @@ html, body { height: 100%; overflow: hidden; background: #05060f; color: #fff;
 .bar { position: absolute; left: 0; right: 0; top: 0; height: 6px; background: rgba(255,255,255,.12); }
 .bar i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #fff, hsl(var(--h) 100% 80%));
   box-shadow: 0 0 14px #fff; transition: width .5s ease; }
-.hint { position: absolute; left: 0; right: 0; top: 9vh; text-align: center; font-size: clamp(1.1rem, 3.4vw, 1.8rem);
-  font-weight: 600; letter-spacing: .01em; }
 .count { position: absolute; left: 0; right: 0; bottom: 7vh; text-align: center; font-size: 1rem; opacity: .85;
   font-variant-numeric: tabular-nums; }
 
