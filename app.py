@@ -63,11 +63,20 @@ def load_message():
 if "message" not in st.session_state:
     st.session_state.message, st.session_state.message_ok = load_message()
 
-css = read_file(ASSETS / "styles.css") or ""
-js = read_file(ASSETS / "script.js") or ""
+def read_asset(name: str):
+    """Look in assets/ first, then next to app.py (flat repo layout)."""
+    for folder in (ASSETS, BASE_DIR):
+        text = read_file(folder / name)
+        if text:
+            return text
+    return None
+
+
+css = read_asset("styles.css") or ""
+js = read_asset("script.js") or ""
 
 if not css or not js:
-    st.error("The game files in assets/ are missing. Make sure styles.css and script.js are in the repository.")
+    st.error("styles.css or script.js is missing. Put both in the repository, next to app.py or inside an assets/ folder.")
     st.stop()
 
 
