@@ -148,7 +148,10 @@
     msg.style.setProperty("--x", r.left + r.width / 2 + "px"); msg.style.setProperty("--y", r.top + r.height / 2 + "px");
     raining = false; confetti(r.left + r.width / 2, r.top, 140, 1.25);
     build(); msg.classList.add("open"); fit();
-    if (document.fonts && document.fonts.load) document.fonts.load('700 48px Caveat').then(fit, () => {});
+    if (document.fonts && document.fonts.load) {
+      const cs = getComputedStyle(lines);
+      document.fonts.load(`${cs.fontWeight} 48px ${cs.fontFamily}`).then(fit, () => {});
+    }
     setTimeout(() => lines.classList.add("play"), 650);
     reveal.disabled = true;
   });
