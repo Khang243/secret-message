@@ -6,6 +6,7 @@ message.txt from the repository, keep it in st.session_state, and inject it
 into the page. The text is only shown after the player clicks "Reveal Your Surprise".
 """
 import json
+import re
 from pathlib import Path
 
 import streamlit as st
@@ -88,7 +89,7 @@ def js_json(value) -> str:
 PAGE = """<!doctype html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<style>__CSS__</style></head>
+<style>@@CSS@@</style></head>
 <body>
 <main class="stage" id="stage">
   <div class="wrap" id="wrap"><button class="dot" id="dot" aria-label="Click the dot to make it grow"></button></div>
@@ -105,15 +106,17 @@ PAGE = """<!doctype html>
 </section>
 <section class="msg" id="msg" aria-live="polite"><div class="lines" id="lines"></div></section>
 <canvas id="fx" aria-hidden="true"></canvas>
-<script>window.__MESSAGE__ = __MESSAGE__; window.__MESSAGE_OK__ = __OK__;</script>
-<script>__JS__</script>
+<script>window.__MESSAGE__ = @@MESSAGE@@; window.__MESSAGE_OK__ = @@OK@@;</script>
+<script>@@JS@@</script>
 </body></html>"""
 
-html = (
-    PAGE.replace("__CSS__", css)
-    .replace("__JS__", js)
-    .replace("__MESSAGE__", js_json(st.session_state.message))
-    .replace("__OK__", "true" if st.session_state.message_ok else "false")
-)
+# Single pass, so placeholders are never matched inside the inserted CSS/JS/message text.
+_parts = {
+    "CSS": css,
+    "JS": js,
+    "MESSAGE": js_json(st.session_state.message),
+    "OK": "true" if st.session_state.message_ok else "false",
+}
+html = re.sub(r"@@(CSS|JS|MESSAGE|OK)@@", lambda m: _parts[m.group(1)], PAGE)
 
 components.html(html, height=700, scrolling=False)
