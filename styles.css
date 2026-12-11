@@ -67,7 +67,7 @@ html, body { height: 100%; overflow: hidden; background: #05060f; color: #fff;
     radial-gradient(70vmax 70vmax at 90% 90%, hsl(calc(var(--h) + 70) 75% 22%), transparent 60%), #070816; }
 .msg.open { visibility: visible; clip-path: circle(150vmax at var(--x, 50%) var(--y, 50%)); }
 .lines { margin: auto; width: 100%; max-width: 1500px; color: #fff6e6; text-wrap: balance;
-  font-family: "Caveat", "Segoe Print", "Bradley Hand", "Comic Sans MS", cursive; font-weight: 700;
+  font-family: var(--msg-font), "Segoe Print", "Bradley Hand", "Comic Sans MS", cursive; font-weight: var(--msg-weight, 700);
   line-height: 1.12; overflow-wrap: anywhere; }
 .line { opacity: 0; white-space: pre-wrap; }
 .line.gap { height: .6em; }
