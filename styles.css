@@ -19,7 +19,7 @@ html, body { height: 100%; overflow: hidden; background: #05060f; color: #fff;
 .dot:focus-visible { outline: 3px solid #fff; }
 .dot.pop { animation: pop .38s ease-out; }
 .stage.celebrate .dot { animation: hue 9s linear infinite; cursor: default; }
-@keyframes breathe { 50% { transform: scale(1.045); } }
+@keyframes breathe { 50% { transform: scale(1.09); } }
 @keyframes pop { 0% { transform: scale(.9); } 55% { transform: scale(1.12); } 100% { transform: scale(1); } }
 @keyframes hue { to { filter: hue-rotate(360deg); } }
 
@@ -48,10 +48,11 @@ html, body { height: 100%; overflow: hidden; background: #05060f; color: #fff;
   border-radius: 255px 18px 225px 18px / 18px 225px 18px 255px; /* slightly lopsided, hand-drawn pill */
   opacity: 0; transform: translateY(24px) rotate(-2deg); box-shadow: 0 0 0 0 rgba(34,16,58,.45);
   transition: opacity .7s, transform .25s; }
-.done.ready .reveal { opacity: 1; transform: rotate(-2deg); animation: ring 1.8s ease-out infinite; }
+.done.ready .reveal { opacity: 1; transform: rotate(-2deg); animation: ring 1.3s ease-out infinite, beat 1.3s ease-in-out infinite; }
 .reveal:hover { transform: rotate(-2deg) scale(1.06) !important; }
 .reveal:active { transform: rotate(-2deg) scale(.95) !important; }
 .reveal:focus-visible { outline: 3px solid #22103a; outline-offset: 5px; }
+@keyframes beat { 0%, 100% { transform: rotate(-2deg) scale(1); } 50% { transform: rotate(-2deg) scale(1.09); } }
 @keyframes ring { to { box-shadow: 0 0 0 26px rgba(34,16,58,0); } }
 
 .glow { position: fixed; left: 0; top: 0; width: 340px; height: 340px; z-index: 35; pointer-events: none; opacity: 0;
