@@ -17,9 +17,19 @@ import streamlit.components.v1 as components
 # Any family from https://fonts.google.com works (type the name exactly, e.g. "Reenie Beanie",
 # "Gloria Hallelujah", "Playfair Display", "Special Elite"). The weight must exist for that
 # font (400 and 700 are the usual ones), otherwise the browser falls back to a default font.
-MESSAGE_FONT = "Source Serif 4"
-MESSAGE_FONT_WEIGHT = 700
+# Fonts already on people's devices (see SYSTEM_FONTS) need no download.
+MESSAGE_FONT = "Times New Roman"
+MESSAGE_FONT_WEIGHT = 400
 # -------------------------------------------------------------------------------
+
+# Built-in fonts: used straight from the device, with similar fallbacks for Android/Linux.
+SYSTEM_FONTS = {
+    "times new roman": '"Times New Roman", Times, "Liberation Serif", "Noto Serif", serif',
+    "georgia": 'Georgia, "Noto Serif", serif',
+    "arial": 'Arial, Helvetica, "Liberation Sans", sans-serif',
+    "courier new": '"Courier New", Courier, "Liberation Mono", monospace',
+    "verdana": "Verdana, Geneva, sans-serif",
+}
 
 BASE_DIR = Path(__file__).resolve().parent
 ASSETS = BASE_DIR / "assets"
@@ -101,7 +111,7 @@ PAGE = """<!doctype html>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&display=swap" rel="stylesheet">
 @@FONTLINK@@
-<style>:root{--msg-font:"@@FONT@@";--msg-weight:@@WEIGHT@@}
+<style>:root{--msg-font:@@FONT@@;--msg-weight:@@WEIGHT@@}
 @@CSS@@</style></head>
 <body>
 <main class="stage" id="stage">
@@ -109,7 +119,6 @@ PAGE = """<!doctype html>
 </main>
 <div class="hud" id="hud">
   <div class="bar"><i id="bar"></i></div>
-  <p class="hint" id="hint">Click the dot</p>
   <p class="count" id="count">0 of 24</p>
 </div>
 <section class="done" id="done" aria-live="polite">
@@ -127,14 +136,16 @@ PAGE = """<!doctype html>
 # Single pass, so placeholders are never matched inside the inserted CSS/JS/message text.
 _font = re.sub(r"[^A-Za-z0-9 ]", "", MESSAGE_FONT).strip() or "Caveat"
 _weight = int(MESSAGE_FONT_WEIGHT)
+_system = SYSTEM_FONTS.get(_font.lower())
 _parts = {
     "CSS": css,
     "JS": js,
     "MESSAGE": js_json(st.session_state.message),
     "OK": "true" if st.session_state.message_ok else "false",
-    "FONT": _font,
+    "FONT": _system or f'"{_font}"',
     "WEIGHT": str(_weight),
-    "FONTLINK": f'<link href="https://fonts.googleapis.com/css2?family={quote_plus(_font)}:wght@{_weight}&display=swap" rel="stylesheet">',
+    "FONTLINK": "" if _system else
+    f'<link href="https://fonts.googleapis.com/css2?family={quote_plus(_font)}:wght@{_weight}&display=swap" rel="stylesheet">',
 }
 html = re.sub(r"@@(\w+)@@", lambda m: _parts[m.group(1)], PAGE)
 
