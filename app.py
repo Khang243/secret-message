@@ -1,0 +1,110 @@
+"""One more click: an interactive dot-growing puzzle built with Streamlit.
+
+The game runs client-side inside a single full-viewport component so the
+animations never get interrupted by Streamlit reruns. Python's job is to load
+message.txt from the repository, keep it in st.session_state, and inject it
+into the page. The text is only shown after the player clicks "Reveal Your Surprise".
+"""
+import json
+from pathlib import Path
+
+import streamlit as st
+import streamlit.components.v1 as components
+
+BASE_DIR = Path(__file__).resolve().parent
+ASSETS = BASE_DIR / "assets"
+MESSAGE_FILE = BASE_DIR / "message.txt"
+FALLBACK = (
+    "Your surprise got lost on the way here.\n"
+    "Check that message.txt sits next to app.py and isn't empty."
+)
+
+st.set_page_config(
+    page_title="One more click",
+    page_icon="🔵",
+    layout="wide",
+    initial_sidebar_state="collapsed",
+)
+
+# Remove Streamlit chrome and stretch the game iframe over the whole viewport.
+st.markdown(
+    """
+    <style>
+    #MainMenu, header, footer, [data-testid="stToolbar"], [data-testid="stDecoration"],
+    [data-testid="stSidebar"], [data-testid="stSidebarCollapsedControl"],
+    [data-testid="collapsedControl"], [data-testid="stStatusWidget"] { display: none !important; }
+    html, body, .stApp, [data-testid="stAppViewContainer"], .main { background:#05060f !important; overflow:hidden !important; }
+    .block-container, [data-testid="stMainBlockContainer"] { padding:0 !important; max-width:100% !important; }
+    iframe { position:fixed !important; inset:0; width:100vw !important; height:100vh !important;
+             height:100dvh !important; border:0 !important; z-index:999999; }
+    </style>
+    """,
+    unsafe_allow_html=True,
+)
+
+
+def read_file(path: Path):
+    try:
+        return path.read_text(encoding="utf-8")
+    except Exception:
+        return None
+
+
+def load_message():
+    """Return (text, ok). Never raises."""
+    text = read_file(MESSAGE_FILE)
+    if text is None or not text.strip():
+        return FALLBACK, False
+    return text.strip("\n"), True
+
+
+# Persist across reruns so the same page content is sent each time
+# (identical HTML means the component is not remounted and the game keeps its state).
+if "message" not in st.session_state:
+    st.session_state.message, st.session_state.message_ok = load_message()
+
+css = read_file(ASSETS / "styles.css") or ""
+js = read_file(ASSETS / "script.js") or ""
+
+if not css or not js:
+    st.error("The game files in assets/ are missing. Make sure styles.css and script.js are in the repository.")
+    st.stop()
+
+
+def js_json(value) -> str:
+    # "</" would let the text close the <script> tag early.
+    return json.dumps(value, ensure_ascii=False).replace("</", "<\\/")
+
+
+PAGE = """<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>__CSS__</style></head>
+<body>
+<main class="stage" id="stage">
+  <div class="wrap" id="wrap"><button class="dot" id="dot" aria-label="Click the dot to make it grow"></button></div>
+</main>
+<div class="hud" id="hud">
+  <div class="bar"><i id="bar"></i></div>
+  <p class="hint" id="hint">Click the dot</p>
+  <p class="count" id="count">0 / 24</p>
+</div>
+<section class="done" id="done" aria-live="polite">
+  <h1>You did it!</h1>
+  <p>The dot took over the whole screen.</p>
+  <button class="reveal" id="reveal">Reveal Your Surprise</button>
+</section>
+<section class="msg" id="msg" aria-live="polite"><div class="lines" id="lines"></div></section>
+<canvas id="fx" aria-hidden="true"></canvas>
+<script>window.__MESSAGE__ = __MESSAGE__; window.__MESSAGE_OK__ = __OK__;</script>
+<script>__JS__</script>
+</body></html>"""
+
+html = (
+    PAGE.replace("__CSS__", css)
+    .replace("__JS__", js)
+    .replace("__MESSAGE__", js_json(st.session_state.message))
+    .replace("__OK__", "true" if st.session_state.message_ok else "false")
+)
+
+components.html(html, height=700, scrolling=False)
