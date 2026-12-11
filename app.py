@@ -107,6 +107,7 @@ PAGE = """<!doctype html>
   <button class="reveal" id="reveal">Reveal Your Surprise</button>
 </section>
 <section class="msg" id="msg" aria-live="polite"><div class="lines" id="lines"></div></section>
+<div class="glow" id="glow" aria-hidden="true"></div>
 <canvas id="fx" aria-hidden="true"></canvas>
 <script>window.__MESSAGE__ = @@MESSAGE@@; window.__MESSAGE_OK__ = @@OK@@;</script>
 <script>@@JS@@</script>
