@@ -17,7 +17,7 @@ import streamlit.components.v1 as components
 # Any family from https://fonts.google.com works (type the name exactly, e.g. "Reenie Beanie",
 # "Gloria Hallelujah", "Playfair Display", "Special Elite"). The weight must exist for that
 # font (400 and 700 are the usual ones), otherwise the browser falls back to a default font.
-MESSAGE_FONT = "Times New Roman"
+MESSAGE_FONT = "Mercury"
 MESSAGE_FONT_WEIGHT = 700
 # -------------------------------------------------------------------------------
 
